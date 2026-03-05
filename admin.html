@@ -1,0 +1,956 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>秋秋糖 · 日式美甲商家中心</title>
+<script src="https://cdn.tailwindcss.com"></script>
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.8/dist/chart.umd.min.js"></script>
+<!-- Firebase SDK -->
+<script src="https://www.gstatic.com/firebasejs/10.8.0/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.8.0/firebase-database-compat.js"></script>
+<link href="https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wght@0,400;500;600;700&family=Noto+Serif+SC:wght@300;400;500;600;700&family=Noto+Sans+SC:wght@300;400;500;700&display=swap" rel="stylesheet">
+<style>
+:root {
+    --primary: #1a1a1a;
+    --secondary: #8b7355;
+    --bg: #faf9f7;
+    --glass: rgba(255, 255, 255, 0.92);
+}
+* {
+    font-family: 'Noto Sans SC', 'PingFang SC', 'Microsoft YaHei', sans-serif;
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+    letter-spacing: 0.02em;
+}
+.font-display {
+    font-family: 'Playfair Display', 'Noto Serif SC', serif;
+    letter-spacing: 0.03em;
+}
+.font-serif {
+    font-family: 'Noto Serif SC', 'Songti SC', 'SimSun', serif;
+}
+body {
+    background-color: var(--bg);
+    background-image: 
+        radial-gradient(circle at 10% 20%, rgba(139, 115, 85, 0.02) 0%, transparent 20%),
+        radial-gradient(circle at 90% 80%, rgba(139, 115, 85, 0.02) 0%, transparent 20%);
+}
+.glass-card {
+    background: var(--glass);
+    backdrop-filter: blur(20px);
+    -webkit-backdrop-filter: blur(20px);
+    border-radius: 24px;
+    box-shadow: 
+        0 4px 20px rgba(0,0,0,0.03),
+        0 1px 3px rgba(0,0,0,0.02),
+        inset 0 1px 0 rgba(255,255,255,0.8);
+    border: 1px solid rgba(255,255,255,0.6);
+    transition: all 0.3s ease;
+}
+.glass-card:hover {
+    box-shadow: 
+        0 8px 30px rgba(0,0,0,0.06),
+        0 2px 4px rgba(0,0,0,0.03),
+        inset 0 1px 0 rgba(255,255,255,0.8);
+}
+.btn-primary {
+    background: var(--primary);
+    color: #fff;
+    border-radius: 12px;
+    font-weight: 500;
+    transition: all 0.3s ease;
+    letter-spacing: 0.05em;
+}
+.btn-primary:hover {
+    transform: translateY(-1px);
+    box-shadow: 0 4px 12px rgba(0,0,0,0.15);
+}
+.page {
+    display: none;
+    animation: fadeIn 0.5s ease;
+}
+.page.active {
+    display: block;
+}
+@keyframes fadeIn {
+    from { opacity: 0; transform: translateY(10px); }
+    to { opacity: 1; transform: translateY(0); }
+}
+.modal {
+    position: fixed;
+    inset: 0;
+    background: rgba(0,0,0,0.4);
+    backdrop-filter: blur(4px);
+    display: none;
+    align-items: center;
+    justify-content: center;
+    z-index: 50;
+    opacity: 0;
+    transition: opacity 0.3s ease;
+}
+.modal.show {
+    display: flex;
+    opacity: 1;
+}
+.modal-box {
+    background: #fff;
+    max-width: 520px;
+    width: 90%;
+    border-radius: 28px;
+    padding: 32px;
+    box-shadow: 0 25px 50px -12px rgba(0,0,0,0.25);
+    transform: scale(0.95) translateY(20px);
+    transition: all 0.4s cubic-bezier(0.16, 1, 0.3, 1);
+}
+.modal.show .modal-box {
+    transform: scale(1) translateY(0);
+}
+.time-row {
+    height: 60px;
+    border-bottom: 1px solid rgba(0,0,0,0.05);
+    transition: background 0.2s;
+}
+.time-row:hover {
+    background: rgba(139, 115, 85, 0.02);
+}
+.time-label {
+    width: 80px;
+    font-size: 12px;
+    color: #666;
+    text-align: center;
+    border-right: 1px solid rgba(0,0,0,0.05);
+    font-variant-numeric: tabular-nums;
+}
+.artist-col {
+    flex: 1;
+    border-right: 1px solid rgba(0,0,0,0.05);
+    position: relative;
+}
+.booking-block {
+    position: absolute;
+    left: 4px;
+    right: 4px;
+    border-radius: 8px;
+    font-size: 11px;
+    padding: 6px 8px;
+    color: #fff;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    box-shadow: 0 2px 8px rgba(0,0,0,0.1);
+    border: 1px solid rgba(255,255,255,0.2);
+    transition: transform 0.2s;
+    cursor: pointer;
+}
+.booking-block:hover {
+    transform: scale(1.02);
+    z-index: 10;
+}
+.booking-block.finished {
+    opacity: 0.4;
+    text-decoration: line-through;
+}
+.finished-row td {
+    color: #999;
+    text-decoration: line-through;
+}
+.nav-tab {
+    position: relative;
+    transition: all 0.3s ease;
+    padding-bottom: 4px;
+}
+.nav-tab::after {
+    content: '';
+    position: absolute;
+    bottom: 0;
+    left: 0;
+    width: 0;
+    height: 2px;
+    background: var(--primary);
+    transition: width 0.3s ease;
+}
+.nav-tab.active::after {
+    width: 100%;
+}
+.filter-btn {
+    transition: all 0.2s;
+    padding: 6px 16px;
+    border-radius: 20px;
+    font-size: 13px;
+}
+.filter-btn.active {
+    background: var(--primary);
+    color: #fff;
+}
+.toast {
+    position: fixed;
+    bottom: 40px;
+    left: 50%;
+    transform: translateX(-50%) translateY(20px);
+    background: rgba(26, 26, 26, 0.95);
+    color: #fff;
+    padding: 14px 28px;
+    border-radius: 16px;
+    opacity: 0;
+    transition: all 0.4s cubic-bezier(0.16, 1, 0.3, 1);
+    z-index: 9999;
+    font-size: 14px;
+    font-weight: 500;
+    box-shadow: 0 10px 40px rgba(0,0,0,0.2);
+    backdrop-filter: blur(10px);
+}
+.toast.show {
+    opacity: 1;
+    transform: translateX(-50%) translateY(0);
+}
+.stat-number {
+    font-family: 'Playfair Display', serif;
+    font-variant-numeric: lining-nums;
+}
+.sync-indicator {
+    position: fixed;
+    top: 20px;
+    right: 20px;
+    width: 12px;
+    height: 12px;
+    border-radius: 50%;
+    background: #22c55e;
+    box-shadow: 0 0 0 0 rgba(34, 197, 94, 0.7);
+    animation: pulse 2s infinite;
+    z-index: 100;
+}
+.sync-indicator.offline {
+    background: #ef4444;
+    animation: none;
+    box-shadow: none;
+}
+@keyframes pulse {
+    0% { transform: scale(0.95); box-shadow: 0 0 0 0 rgba(34, 197, 94, 0.7); }
+    70% { transform: scale(1); box-shadow: 0 0 0 10px rgba(34, 197, 94, 0); }
+    100% { transform: scale(0.95); box-shadow: 0 0 0 0 rgba(34, 197, 94, 0); }
+}
+.new-order-alert {
+    position: fixed;
+    top: 100px;
+    right: 20px;
+    background: #fff;
+    border-left: 4px solid #f59e0b;
+    padding: 16px 20px;
+    border-radius: 12px;
+    box-shadow: 0 10px 40px rgba(0,0,0,0.1);
+    transform: translateX(400px);
+    transition: transform 0.4s cubic-bezier(0.16, 1, 0.3, 1);
+    z-index: 99;
+    max-width: 300px;
+}
+.new-order-alert.show {
+    transform: translateX(0);
+}
+</style>
+</head>
+<body class="min-h-screen text-gray-900">
+<!-- 同步状态指示 -->
+<div id="syncIndicator" class="sync-indicator" title="实时同步中"></div>
+
+<!-- 新订单提醒 -->
+<div id="newOrderAlert" class="new-order-alert">
+    <div class="flex items-start gap-3">
+        <div class="w-8 h-8 bg-amber-100 rounded-full flex items-center justify-center flex-shrink-0">
+            <svg class="w-4 h-4 text-amber-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 17h5l-1.405-1.405A2.032 2.032 0 0118 14.158V11a6.002 6.002 0 00-4-5.659V5a2 2 0 10-4 0v.341C7.67 6.165 6 8.388 6 11v3.159c0 .538-.214 1.055-.595 1.436L4 17h5m6 0v1a3 3 0 11-6 0v-1m6 0H9"></path>
+            </svg>
+        </div>
+        <div>
+            <h4 class="font-medium text-sm text-gray-900 mb-1">新预约订单</h4>
+            <p id="alertContent" class="text-xs text-gray-500"></p>
+            <button onclick="dismissAlert()" class="mt-2 text-xs text-amber-600 font-medium hover:text-amber-700">查看详情</button>
+        </div>
+    </div>
+</div>
+
+<nav class="fixed top-0 w-full z-50 glass-card border-b border-white/50 rounded-none" style="border-radius: 0;">
+<div class="max-w-7xl mx-auto px-6 py-4 flex justify-between items-center">
+<div class="flex items-center gap-4">
+<div class="w-12 h-12 bg-gradient-to-br from-gray-900 to-gray-700 rounded-full flex items-center justify-center text-white font-display text-xl shadow-lg">Q</div>
+<div>
+    <h1 class="font-display text-xl tracking-wide text-gray-900">秋秋糖 日式美甲</h1>
+    <p class="text-xs text-gray-500 font-serif tracking-widest">商家管理中心 · <span id="connStatus" class="text-emerald-600">已连接</span></p>
+</div>
+</div>
+<div class="flex gap-8 text-sm">
+<button onclick="switchPage('booking')" class="nav-tab active text-gray-900 font-medium">预约管理</button>
+<button onclick="switchPage('schedule')" class="nav-tab text-gray-500">日程表</button>
+<button onclick="switchPage('stats')" class="nav-tab text-gray-500">数据统计</button>
+<button onclick="switchPage('finance')" class="nav-tab text-gray-500">结算中心</button>
+</div>
+</div>
+</nav>
+
+<div class="max-w-7xl mx-auto pt-28 px-6 pb-20">
+<div id="page-booking" class="page active">
+<div class="grid grid-cols-1 md:grid-cols-4 gap-5 mb-8">
+<div class="glass-card p-6 border-l-4 border-gray-800">
+    <p class="text-xs text-gray-500 font-serif tracking-wider uppercase mb-1">今日预约</p>
+    <p class="text-3xl stat-number text-gray-900" id="todayTotal">0</p>
+</div>
+<div class="glass-card p-6 border-l-4 border-amber-400">
+    <p class="text-xs text-gray-500 font-serif tracking-wider uppercase mb-1">待估价</p>
+    <p class="text-3xl stat-number text-amber-600" id="waitQuote">0</p>
+</div>
+<div class="glass-card p-6 border-l-4 border-emerald-400">
+    <p class="text-xs text-gray-500 font-serif tracking-wider uppercase mb-1">待服务</p>
+    <p class="text-3xl stat-number text-emerald-600" id="waitService">0</p>
+</div>
+<div class="glass-card p-6 border-l-4 border-gray-400">
+    <p class="text-xs text-gray-500 font-serif tracking-wider uppercase mb-1">已完成</p>
+    <p class="text-3xl stat-number text-gray-600" id="doneCount">0</p>
+</div>
+</div>
+
+<div class="glass-card p-6">
+<div class="flex justify-between items-center mb-6">
+    <h3 class="font-display text-lg text-gray-900">预约订单</h3>
+    <div class="flex gap-2 bg-gray-100 p-1 rounded-full">
+        <button onclick="fAll()" class="filter-btn active" id="f-all">全部</button>
+        <button onclick="fQuote()" class="filter-btn text-gray-600" id="f-quote">待估价</button>
+        <button onclick="fService()" class="filter-btn text-gray-600" id="f-service">待服务</button>
+        <button onclick="fDone()" class="filter-btn text-gray-600" id="f-done">已完成</button>
+    </div>
+</div>
+<div class="overflow-x-auto">
+    <table class="w-full text-sm">
+        <thead>
+            <tr class="border-b border-gray-200">
+                <th class="py-4 text-left font-medium text-gray-600 font-serif">顾客</th>
+                <th class="py-4 text-left font-medium text-gray-600 font-serif">项目</th>
+                <th class="py-4 text-left font-medium text-gray-600 font-serif">美甲师</th>
+                <th class="py-4 text-left font-medium text-gray-600 font-serif">时间</th>
+                <th class="py-4 text-left font-medium text-gray-600 font-serif">状态</th>
+                <th class="py-4 text-left font-medium text-gray-600 font-serif">操作</th>
+            </tr>
+        </thead>
+        <tbody id="orderBody" class="divide-y divide-gray-100"></tbody>
+    </table>
+</div>
+</div>
+</div>
+
+<div id="page-schedule" class="page">
+<div class="flex justify-between items-center mb-6">
+<div>
+    <h2 class="font-display text-2xl text-gray-900 mb-1">日程表</h2>
+    <p class="text-xs text-gray-500 font-serif tracking-widest">8:00 - 21:00 · 实时预约占用显示</p>
+</div>
+<div class="flex gap-3 items-center">
+<button id="todayBtn" class="btn-primary text-xs px-5 py-2.5 rounded-full">今天</button>
+<input type="date" id="schDate" class="border border-gray-200 rounded-xl px-4 py-2.5 text-sm focus:outline-none focus:border-gray-400 bg-white/80">
+</div>
+</div>
+<div class="glass-card p-6 overflow-x-auto">
+<div class="flex border-b border-gray-200 pb-3 mb-3">
+<div class="w-[80px]"></div>
+<div class="flex-1 text-center text-sm font-medium text-rose-500">秋秋糖</div>
+<div class="flex-1 text-center text-sm font-medium text-violet-500">扣扣糖</div>
+<div class="flex-1 text-center text-sm font-medium text-indigo-500">口口糖</div>
+<div class="flex-1 text-center text-sm font-medium text-sky-500">啾啾糖</div>
+<div class="flex-1 text-center text-sm font-medium text-teal-500">兜兜糖</div>
+<div class="flex-1 text-center text-sm font-medium text-orange-500">糯糯糖</div>
+</div>
+<div id="schBody" style="height:700px;overflow-y:auto"></div>
+</div>
+</div>
+
+<div id="page-stats" class="page">
+<div class="mb-8">
+    <h2 class="font-display text-2xl text-gray-900 mb-1">数据统计</h2>
+    <p class="text-xs text-gray-500 font-serif tracking-widest">实时经营数据分析</p>
+</div>
+<div class="grid grid-cols-1 md:grid-cols-3 gap-5 mb-8">
+<div class="glass-card p-6 text-center">
+    <p class="text-xs text-gray-500 font-serif tracking-wider uppercase mb-2">总订单</p>
+    <p class="text-4xl stat-number text-gray-900" id="sTotal">0</p>
+</div>
+<div class="glass-card p-6 text-center">
+    <p class="text-xs text-gray-500 font-serif tracking-wider uppercase mb-2">总营收</p>
+    <p class="text-4xl stat-number text-gray-900" id="sIncome">¥0</p>
+</div>
+<div class="glass-card p-6 text-center">
+    <p class="text-xs text-gray-500 font-serif tracking-wider uppercase mb-2">客单价</p>
+    <p class="text-4xl stat-number text-gray-900" id="sAvg">¥0</p>
+</div>
+</div>
+<div class="glass-card p-6 mb-6">
+    <h3 class="font-display text-lg mb-4 text-gray-900">营收趋势</h3>
+    <div class="h-64"><canvas id="chartIncome"></canvas></div>
+</div>
+<div class="glass-card p-6">
+    <h3 class="font-display text-lg mb-4 text-gray-900">美甲师业绩分布</h3>
+    <div class="h-64"><canvas id="chartArtist"></canvas></div>
+</div>
+</div>
+
+<div id="page-finance" class="page">
+<div class="mb-8">
+    <h2 class="font-display text-2xl text-gray-900 mb-1">结算中心</h2>
+    <p class="text-xs text-gray-500 font-serif tracking-widest">完成服务自动计入结算</p>
+</div>
+<div class="glass-card p-6">
+<div class="overflow-x-auto">
+    <table class="w-full text-sm">
+        <thead>
+            <tr class="border-b border-gray-200">
+                <th class="py-4 text-left font-medium text-gray-600 font-serif">美甲师</th>
+                <th class="py-4 text-left font-medium text-gray-600 font-serif">完成订单</th>
+                <th class="py-4 text-left font-medium text-gray-600 font-serif">营收</th>
+                <th class="py-4 text-left font-medium text-gray-600 font-serif">状态</th>
+            </tr>
+        </thead>
+        <tbody id="financeBody" class="divide-y divide-gray-100"></tbody>
+    </table>
+</div>
+</div>
+</div>
+</div>
+
+<div id="quoteModal" class="modal">
+<div class="modal-box">
+<div class="flex items-center gap-3 mb-6">
+    <div class="w-10 h-10 bg-gray-100 rounded-full flex items-center justify-center">
+        <svg class="w-5 h-5 text-gray-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8c-1.657 0-3 .895-3 2s1.343 2 3 2 3 .895 3 2-1.343 2-3 2m0-8c1.11 0 2.08.402 2.599 1M12 8V7m0 1v8m0 0v1m0-1c-1.11 0-2.08-.402-2.599-1M21 12a9 9 0 11-18 0 9 9 0 0118 0z"></path>
+        </svg>
+    </div>
+    <div>
+        <h3 class="font-display text-xl text-gray-900">美甲报价</h3>
+        <p class="text-xs text-gray-500 font-serif">为顾客提供详细报价</p>
+    </div>
+</div>
+
+<div class="mb-4">
+    <p class="text-xs text-gray-500 mb-2 font-serif">顾客款式图</p>
+    <img id="quoteImg" class="w-full h-48 object-cover rounded-xl bg-gray-100 border border-gray-100">
+</div>
+
+<div class="mb-4">
+    <p class="text-xs text-gray-500 mb-2 font-serif">顾客备注</p>
+    <p id="quoteNote" class="text-sm bg-gray-50 p-4 rounded-xl text-gray-600 leading-relaxed border border-gray-100"></p>
+</div>
+
+<div class="grid grid-cols-2 gap-4 mb-4">
+<div>
+    <label class="text-xs text-gray-500 mb-2 block font-serif">项目确认</label>
+    <input id="qItem" class="w-full border border-gray-200 rounded-xl px-4 py-3 text-sm focus:outline-none focus:border-gray-400 bg-white/80">
+</div>
+<div>
+    <label class="text-xs text-gray-500 mb-2 block font-serif">报价金额</label>
+    <input id="qPrice" type="number" class="w-full border border-gray-200 rounded-xl px-4 py-3 text-sm focus:outline-none focus:border-gray-400 bg-white/80" placeholder="¥">
+</div>
+</div>
+
+<div class="mb-6">
+    <label class="text-xs text-gray-500 mb-2 block font-serif">商家回复</label>
+    <textarea id="qReply" rows="3" class="w-full border border-gray-200 rounded-xl px-4 py-3 text-sm focus:outline-none focus:border-gray-400 bg-white/80 resize-none" placeholder="添加备注说明..."></textarea>
+</div>
+
+<div class="flex gap-3">
+<button onclick="closeQuote()" class="flex-1 py-3 border border-gray-300 rounded-xl text-gray-600 hover:bg-gray-50 transition-colors text-sm">取消</button>
+<button onclick="saveQuote()" class="flex-1 py-3 btn-primary rounded-xl text-sm">确认报价</button>
+</div>
+</div>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+// ==================== Firebase 配置（与顾客端相同） ====================
+const firebaseConfig = {
+    apiKey: "AIzaSyXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXX",
+    authDomain: "qiuqiutang-nail.firebaseapp.com",
+    databaseURL: "https://qiuqiutang-nail-default-rtdb.asia-southeast1.firebasedatabase.app",
+    projectId: "qiuqiutang-nail",
+    storageBucket: "qiuqiutang-nail.appspot.com",
+    messagingSenderId: "123456789",
+    appId: "1:123456789:web:abcdef123456"
+};
+
+// 初始化 Firebase
+let db;
+try {
+    firebase.initializeApp(firebaseConfig);
+    db = firebase.database();
+    console.log("Firebase 连接成功");
+} catch (e) {
+    console.error("Firebase 初始化失败:", e);
+    db = null;
+    document.getElementById('connStatus').textContent = '离线模式';
+    document.getElementById('connStatus').className = 'text-red-600';
+    document.getElementById('syncIndicator').classList.add('offline');
+}
+
+// ==================== 数据服务层 ====================
+const DataService = {
+    ordersRef: db ? db.ref('orders') : null,
+    callbacks: [],
+    
+    onOrdersChange(callback) {
+        this.callbacks.push(callback);
+        
+        if (!db) {
+            const orders = JSON.parse(localStorage.getItem('nailBookings') || '[]');
+            callback(orders);
+            return;
+        }
+        
+        this.ordersRef.on('value', (snapshot) => {
+            const data = snapshot.val();
+            const orders = data ? Object.values(data).sort((a, b) => 
+                new Date(b.createdAt) - new Date(a.createdAt)
+            ) : [];
+            
+            this.checkNewOrders(orders);
+            callback(orders);
+            this.callbacks.forEach(cb => cb(orders));
+        }, (error) => {
+            console.error("数据读取失败:", error);
+            showToast("网络连接失败，使用离线模式");
+            const orders = JSON.parse(localStorage.getItem('nailBookings') || '[]');
+            callback(orders);
+        });
+    },
+    
+    lastOrderCount: 0,
+    checkNewOrders(orders) {
+        if (this.lastOrderCount === 0) {
+            this.lastOrderCount = orders.length;
+            return;
+        }
+        if (orders.length > this.lastOrderCount) {
+            const newOrder = orders[0];
+            showNewOrderAlert(newOrder);
+        }
+        this.lastOrderCount = orders.length;
+    },
+    
+    async updateOrder(orderId, updates) {
+        updates.updatedAt = new Date().toISOString();
+        
+        if (!db) {
+            const orders = JSON.parse(localStorage.getItem('nailBookings') || '[]');
+            const index = orders.findIndex(o => o.id === orderId);
+            if (index !== -1) {
+                orders[index] = { ...orders[index], ...updates };
+                localStorage.setItem('nailBookings', JSON.stringify(orders));
+            }
+            return;
+        }
+        
+        try {
+            await this.ordersRef.child(orderId).update(updates);
+            showToast("操作成功");
+        } catch (error) {
+            console.error("更新失败:", error);
+            showToast("操作失败，请重试");
+            throw error;
+        }
+    }
+};
+
+// ==================== 业务逻辑 ====================
+const durationMap = {
+    "本甲纯色": 90, "本甲建构": 40, "本甲简单款": 150,
+    "本甲复杂款": 180, "甲片延长": 300, "二次利用甲片": 270,
+    "卸本甲": 20, "卸甲片": 35
+};
+
+const artistColor = {
+    "秋秋糖": "#f43f5e", "扣扣糖": "#8b5cf6", "口口糖": "#6366f1",
+    "啾啾糖": "#0ea5e9", "兜兜糖": "#14b8a6", "糯糯糖": "#f97316"
+};
+const artistList = ["秋秋糖","扣扣糖","口口糖","啾啾糖","兜兜糖","糯糯糖"];
+
+let currentOrders = [];
+let curQuote = -1;
+let fType = "all";
+
+function showNewOrderAlert(order) {
+    const alert = document.getElementById('newOrderAlert');
+    const content = document.getElementById('alertContent');
+    content.textContent = `${order.name} 预约了 ${order.item} - ${order.artist} ${order.date} ${order.time}`;
+    alert.classList.add('show');
+    
+    try {
+        const audio = new Audio('data:audio/wav;base64,UklGRnoGAABXQVZFZm10IBAAAAABAAEAQB8AAEAfAAABAAgAZGF0YQoGAACBhYqFbF1fdJivrJBhNjVgodDbq2EcBj+a2/LDciUFLIHO8tiJNwgZaLvt559NEAxQp+PwtmMcBjiR1/LMeSwFJHfH8N2QQAoUXrTp66hVFApGn+DyvmwhBTGH0fPTgjMGHm7A7+OZSA0PVanu8LdnHgU2kNbxz4AzBhxqv+zplkcODVGm5O+4ZSAEMYrU89GFNwYdcfDr4ZdJDQtPp+XysWUeBjiS1/LNfi0GI33R8tOENAcdcO/r4phJDQxPqOXyxGUhBjqT1/PQfS4GI3/R8tSFNwYdcfDr4plHDAtQp+TwxmUgBDeOzvPVhjYGHG3A7+SaSQ0MTKjl8b1kHwU3jc7z1YU1Bhxwv+zmm0gNC1Gn5O/EZSAFNo/M89CEMwYccPDs4ppIDQtRp+TvvWUfBTiOz/PShjUGG3Dw7OKbSA0LUqjl8b1kHwU3jM/z0oU1Bxtw8OzhmUgNC1Ko5fG+ZSAF');
+        audio.volume = 0.3;
+        audio.play().catch(e => {});
+    } catch(e) {}
+}
+
+function dismissAlert() {
+    document.getElementById('newOrderAlert').classList.remove('show');
+    switchPage('booking');
+    fType = 'quote';
+    refreshTable();
+}
+
+function switchPage(p){
+    document.querySelectorAll(".page").forEach(x=>x.classList.remove("active"));
+    document.getElementById("page-"+p).classList.add("active");
+    document.querySelectorAll(".nav-tab").forEach(x=>{
+        x.classList.remove("active", "text-gray-900", "font-medium");
+        x.classList.add("text-gray-500");
+    });
+    event.target.classList.add("active", "text-gray-900", "font-medium");
+    event.target.classList.remove("text-gray-500");
+    
+    if(p === 'stats') setTimeout(refreshStats, 100);
+}
+
+function buildSch(){
+    const b=document.getElementById("schBody");
+    b.innerHTML="";
+    for(let h=8; h<=20; h++){
+        [0,30].forEach(m=>{
+            const t=`${h}:${m?"30":"00"}`;
+            const r=document.createElement("div");
+            r.className="flex time-row items-center";
+            r.innerHTML=`<div class="time-label font-serif">${t}</div>
+            <div class="artist-col h-full" data-artist="秋秋糖"></div>
+            <div class="artist-col h-full" data-artist="扣扣糖"></div>
+            <div class="artist-col h-full" data-artist="口口糖"></div>
+            <div class="artist-col h-full" data-artist="啾啾糖"></div>
+            <div class="artist-col h-full" data-artist="兜兜糖"></div>
+            <div class="artist-col h-full" data-artist="糯糯糖"></div>`;
+            b.appendChild(r);
+        });
+    }
+    renderSch();
+}
+
+function timeToMinutes(timeStr) {
+    const [h, m] = timeStr.split(':').map(Number);
+    return h * 60 + m;
+}
+
+function renderSch(){
+    const d=document.getElementById("schDate").value;
+    const list=currentOrders.filter(x=>x.date==d && x.status!=="done" && x.status!=="cancelled");
+    
+    document.querySelectorAll(".booking-block").forEach(x=>x.remove());
+    
+    list.forEach(x=>{
+        const startMin = timeToMinutes(x.time);
+        const duration = durationMap[x.item] || 90;
+        const rowSpan = Math.ceil(duration / 30);
+        const startHour = Math.floor(startMin / 60);
+        const startRow = (startHour - 8) * 2 + (startMin % 60 >= 30 ? 1 : 0);
+        
+        const rows = document.querySelectorAll(".time-row");
+        if(startRow >= 0 && startRow < rows.length) {
+            const row = rows[startRow];
+            const col = row.querySelector(`[data-artist="${x.artist}"]`);
+            if(col){
+                const div = document.createElement("div");
+                div.className = "booking-block";
+                div.style.background = artistColor[x.artist];
+                div.style.top = "2px";
+                div.style.height = `calc(${rowSpan * 100}% - 4px)`;
+                div.style.zIndex = "5";
+                div.innerHTML = `<div class="font-medium">${x.name}</div><div class="opacity-90 text-[10px]">${x.item} (${Math.ceil(duration/60)}h)</div>`;
+                div.onclick = () => {
+                    switchPage('booking');
+                };
+                col.appendChild(div);
+            }
+        }
+    });
+}
+
+function refreshTable(){
+    const list=currentOrders;
+    const body=document.getElementById("orderBody");
+    body.innerHTML="";
+    const today=new Date().toISOString().split("T")[0];
+
+    let tCnt=0, wq=0, ws=0, dn=0;
+    list.forEach(x=>{
+        if(x.date === today) tCnt++;
+        if(x.status === "pending") wq++;
+        if(x.status === "confirmed") ws++;
+        if(x.status === "done") dn++;
+    });
+
+    document.getElementById("todayTotal").innerText = tCnt;
+    document.getElementById("waitQuote").innerText = wq;
+    document.getElementById("waitService").innerText = ws;
+    document.getElementById("doneCount").innerText = dn;
+
+    let show=list;
+    if(fType==="quote") show=list.filter(x=>x.status==="pending");
+    else if(fType==="service") show=list.filter(x=>x.status==="confirmed");
+    else if(fType==="done") show=list.filter(x=>x.status==="done");
+
+    show.forEach((x)=>{
+        const tr=document.createElement("tr");
+        if(x.status==="done") tr.classList.add("finished-row");
+        tr.classList.add("hover:bg-gray-50", "transition-colors");
+
+        let st,cl,btnHtml="";
+
+        if(x.status==="pending"){
+            st="待估价";
+            cl="bg-amber-50 text-amber-700 border border-amber-100";
+            btnHtml=`<button onclick="openQuote('${x.id}')" class="text-xs bg-gray-900 text-white px-4 py-2 rounded-full hover:bg-gray-800 transition-colors">去估价</button>`;
+        } else if(x.status==="quoted"){
+            st="待顾客确认";
+            cl="bg-blue-50 text-blue-700 border border-blue-100";
+            btnHtml=`<span class="text-xs text-gray-400 font-serif">等待中</span>`;
+        } else if(x.status==="confirmed"){
+            st="待服务";
+            cl="bg-emerald-50 text-emerald-700 border border-emerald-100";
+            btnHtml=`<button onclick="doDone('${x.id}')" class="text-xs bg-gray-900 text-white px-4 py-2 rounded-full hover:bg-gray-800 transition-colors">完成服务</button>`;
+        } else {
+            st="已完成";
+            cl="bg-gray-100 text-gray-600 border border-gray-200";
+            btnHtml="";
+        }
+
+        tr.innerHTML=`<td class="py-4">
+            <div class="font-medium text-gray-900">${x.name}</div>
+            <div class="text-xs text-gray-400 font-serif">${x.phone}</div>
+        </td>
+        <td class="py-4 text-gray-700">${x.item}</td>
+        <td class="py-4">
+            <span class="inline-flex items-center gap-2">
+                <span class="w-2 h-2 rounded-full" style="background:${artistColor[x.artist]}"></span>
+                ${x.artist}
+            </span>
+        </td>
+        <td class="py-4 font-serif text-gray-600">
+            <div>${x.date}</div>
+            <div class="text-xs text-gray-400">${x.time}</div>
+        </td>
+        <td class="py-4"><span class="px-3 py-1 rounded-full text-xs font-medium ${cl}">${st}</span></td>
+        <td class="py-4">${btnHtml}</td>`;
+        body.appendChild(tr);
+    });
+    refreshFinance();
+}
+
+function openQuote(orderId){
+    const x = currentOrders.find(o => o.id === orderId);
+    if (!x) return;
+    curQuote = orderId;
+    document.getElementById("quoteImg").src=x.img||"";
+    document.getElementById("quoteImg").style.display = x.img ? "block" : "none";
+    document.getElementById("quoteNote").innerText=x.note||"无备注";
+    document.getElementById("qItem").value=x.item;
+    document.getElementById("qPrice").value=x.quotePrice||"";
+    document.getElementById("qReply").value=x.reply||"";
+    document.getElementById("quoteModal").classList.add("show");
+}
+
+function closeQuote(){
+    document.getElementById("quoteModal").classList.remove("show");
+}
+
+async function saveQuote(){
+    const p=document.getElementById("qPrice").value;
+    if(!p){showToast("请填写价格");return;}
+    
+    const updates = {
+        status: "quoted",
+        quotePrice: p,
+        reply: document.getElementById("qReply").value
+    };
+    
+    try {
+        await DataService.updateOrder(curQuote, updates);
+        closeQuote();
+        refreshTable();
+        renderSch();
+    } catch (error) {}
+}
+
+async function doDone(orderId){
+    if(!confirm('确认标记该订单为已完成？')) return;
+    try {
+        await DataService.updateOrder(orderId, { status: "done" });
+        refreshTable();
+        renderSch();
+    } catch (error) {}
+}
+
+function fAll(){setFilter("all");}
+function fQuote(){setFilter("quote");}
+function fService(){setFilter("service");}
+function fDone(){setFilter("done");}
+
+function setFilter(type){
+    fType=type;
+    document.querySelectorAll(".filter-btn").forEach(b=>{
+        b.classList.remove("active");
+        b.classList.add("text-gray-600");
+    });
+    document.getElementById("f-"+type).classList.add("active");
+    document.getElementById("f-"+type).classList.remove("text-gray-600");
+    refreshTable();
+}
+
+function refreshFinance(){
+    const list=currentOrders.filter(x=>x.status=="done"&&x.quotePrice);
+    const body=document.getElementById("financeBody");
+    body.innerHTML="";
+    artistList.forEach(a=>{
+        const arr=list.filter(x=>x.artist==a);
+        const sum=arr.reduce((t,x)=>t+Number(x.quotePrice||0),0);
+        const tr=document.createElement("tr");
+        tr.className="hover:bg-gray-50 transition-colors";
+        tr.innerHTML=`<td class="py-4 font-medium">
+            <span class="inline-flex items-center gap-2">
+                <span class="w-2 h-2 rounded-full" style="background:${artistColor[a]}"></span>
+                ${a}
+            </span>
+        </td>
+        <td class="py-4 text-gray-600">${arr.length} 单</td>
+        <td class="py-4 font-title text-lg">¥${sum}</td>
+        <td class="py-4"><span class="px-3 py-1 rounded-full text-xs bg-emerald-50 text-emerald-700 border border-emerald-100">可结算</span></td>`;
+        body.appendChild(tr);
+    });
+}
+
+function refreshStats(){
+    const list=currentOrders.filter(x=>x.status=="done"&&x.quotePrice);
+    const total=list.length;
+    const income=list.reduce((t,x)=>t+Number(x.quotePrice||0),0);
+    const avg=total?Math.round(income/total):0;
+    
+    animateNumber("sTotal", total);
+    animateNumber("sIncome", income, "¥");
+    animateNumber("sAvg", avg, "¥");
+
+    if(window.chart1)window.chart1.destroy();
+    if(window.chart2)window.chart2.destroy();
+    
+    window.chart1=new Chart(document.getElementById("chartIncome"),{
+        type:"line",
+        data:{
+            labels: list.map((x,i)=>`订单${i+1}`),
+            datasets:[{
+                label:"营收",
+                data:list.map(x=>Number(x.quotePrice)),
+                backgroundColor:"rgba(139, 115, 85, 0.1)",
+                borderColor:"#8b7355",
+                borderWidth:2,
+                tension:0.4,
+                fill:true,
+                pointBackgroundColor:"#fff",
+                pointBorderColor:"#8b7355",
+                pointBorderWidth:2,
+                pointRadius:4
+            }]
+        },
+        options:{
+            responsive:true,
+            maintainAspectRatio:false,
+            plugins:{legend:{display:false}},
+            scales:{
+                y:{beginAtZero:true, grid:{color:"rgba(0,0,0,0.05)"}},
+                x:{grid:{display:false}}
+            }
+        }
+    });
+    
+    window.chart2=new Chart(document.getElementById("chartArtist"),{
+        type:"doughnut",
+        data:{
+            labels:artistList,
+            datasets:[{
+                data:artistList.map(a=>list.filter(x=>x.artist==a).reduce((s,c)=>s+Number(c.quotePrice||0),0)),
+                backgroundColor:Object.values(artistColor),
+                borderWidth:0,
+                hoverOffset:4
+            }]
+        },
+        options:{
+            responsive:true,
+            maintainAspectRatio:false,
+            cutout:"70%",
+            plugins:{
+                legend:{
+                    position:"right",
+                    labels:{
+                        usePointStyle:true,
+                        pointStyle:"circle",
+                        padding:20,
+                        font:{size:12}
+                    }
+                }
+            }
+        }
+    });
+}
+
+function animateNumber(id, value, prefix="") {
+    const el = document.getElementById(id);
+    const start = parseInt(el.innerText.replace(/[^0-9]/g, '')) || 0;
+    const duration = 1000;
+    const startTime = performance.now();
+    
+    function update(currentTime) {
+        const elapsed = currentTime - startTime;
+        const progress = Math.min(elapsed / duration, 1);
+        const easeProgress = 1 - Math.pow(1 - progress, 3);
+        const current = Math.floor(start + (value - start) * easeProgress);
+        el.innerText = prefix + current;
+        if(progress < 1) requestAnimationFrame(update);
+    }
+    requestAnimationFrame(update);
+}
+
+function showToast(m){
+    const t=document.getElementById("toast");
+    t.innerText=m;
+    t.classList.add("show");
+    setTimeout(()=>t.classList.remove("show"),2500);
+}
+
+// ==================== 初始化 ====================
+window.onload=()=>{
+    const today=new Date().toISOString().split("T")[0];
+    document.getElementById("schDate").value=today;
+    buildSch();
+    
+    DataService.onOrdersChange((orders) => {
+        currentOrders = orders;
+        refreshTable();
+        renderSch();
+        if (document.getElementById("page-stats").classList.contains("active")) {
+            refreshStats();
+        }
+    });
+    
+    document.getElementById("todayBtn").onclick=()=>{
+        document.getElementById("schDate").value=today;
+        buildSch();
+    };
+    document.getElementById("schDate").addEventListener("change",buildSch);
+    
+    if (db) {
+        const connectedRef = db.ref('.info/connected');
+        connectedRef.on('value', (snap) => {
+            if (snap.val() === true) {
+                document.getElementById('connStatus').textContent = '已连接';
+                document.getElementById('connStatus').className = 'text-emerald-600';
+                document.getElementById('syncIndicator').classList.remove('offline');
+            } else {
+                document.getElementById('connStatus').textContent = '离线';
+                document.getElementById('connStatus').className = 'text-red-600';
+                document.getElementById('syncIndicator').classList.add('offline');
+            }
+        });
+    }
+};
+</script>
+</body>
+</html>

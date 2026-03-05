@@ -1,0 +1,802 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>秋秋糖日式美甲</title>
+<script src="https://cdn.tailwindcss.com"></script>
+<!-- Firebase SDK -->
+<script src="https://www.gstatic.com/firebasejs/10.8.0/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.8.0/firebase-database-compat.js"></script>
+<link href="https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wght@0,400;500;600;700&family=Noto+Serif+SC:wght@300;400;500;600;700&family=Noto+Sans+SC:wght@300;400;500;700&display=swap" rel="stylesheet">
+<style>
+:root {
+    --primary: #1a1a1a;
+    --secondary: #8b7355;
+    --bg: #faf9f7;
+    --glass: rgba(255, 255, 255, 0.92);
+}
+* {
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+}
+body {
+    font-family: 'Noto Sans SC', 'PingFang SC', 'Microsoft YaHei', sans-serif;
+    background-color: var(--bg);
+    background-image: 
+        radial-gradient(circle at 20% 50%, rgba(139, 115, 85, 0.03) 0%, transparent 50%),
+        radial-gradient(circle at 80% 80%, rgba(139, 115, 85, 0.03) 0%, transparent 50%);
+    letter-spacing: 0.02em;
+}
+.font-title {
+    font-family: 'Playfair Display', 'Noto Serif SC', serif;
+    letter-spacing: 0.05em;
+}
+.font-serif {
+    font-family: 'Noto Serif SC', 'Songti SC', 'SimSun', serif;
+}
+.glass {
+    background: var(--glass);
+    backdrop-filter: blur(20px);
+    -webkit-backdrop-filter: blur(20px);
+    border-radius: 24px;
+    box-shadow: 
+        0 4px 20px rgba(0,0,0,0.03),
+        0 1px 3px rgba(0,0,0,0.02),
+        inset 0 1px 0 rgba(255,255,255,0.8);
+    border: 1px solid rgba(255,255,255,0.6);
+}
+.btn-primary {
+    background: var(--primary);
+    color: #fff;
+    border-radius: 14px;
+    font-weight: 500;
+    letter-spacing: 0.05em;
+    transition: all 0.3s ease;
+    box-shadow: 0 4px 12px rgba(0,0,0,0.1);
+}
+.btn-primary:hover {
+    transform: translateY(-1px);
+    box-shadow: 0 6px 20px rgba(0,0,0,0.15);
+}
+.btn-primary:active {
+    transform: translateY(0);
+}
+.btn-outline {
+    border: 1.5px solid var(--primary);
+    color: var(--primary);
+    background: transparent;
+    border-radius: 14px;
+    font-weight: 500;
+    transition: all 0.3s ease;
+}
+.btn-outline:hover {
+    background: var(--primary);
+    color: #fff;
+}
+.toast {
+    position: fixed;
+    bottom: 40px;
+    left: 50%;
+    transform: translate(-50%, 20px);
+    background: rgba(26, 26, 26, 0.95);
+    color: #fff;
+    padding: 14px 28px;
+    border-radius: 16px;
+    opacity: 0;
+    transition: all 0.4s cubic-bezier(0.16, 1, 0.3, 1);
+    z-index: 9999;
+    font-size: 14px;
+    font-weight: 500;
+    box-shadow: 0 10px 40px rgba(0,0,0,0.2);
+    backdrop-filter: blur(10px);
+}
+.toast.show {
+    opacity: 1;
+    transform: translate(-50%, 0);
+}
+.page { display: none; }
+.page.active { display: block; animation: fadeIn 0.5s ease; }
+@keyframes fadeIn {
+    from { opacity: 0; transform: translateY(10px); }
+    to { opacity: 1; transform: translateY(0); }
+}
+.modal {
+    position: fixed;
+    top: 0; left: 0;
+    width: 100%; height: 100%;
+    background: rgba(0,0,0,0.4);
+    backdrop-filter: blur(4px);
+    display: none;
+    align-items: center;
+    justify-content: center;
+    z-index: 9998;
+    opacity: 0;
+    transition: opacity 0.3s ease;
+}
+.modal.show { 
+    display: flex; 
+    opacity: 1;
+}
+.modal-box {
+    background: #fff;
+    width: 88%;
+    max-width: 380px;
+    border-radius: 28px;
+    padding: 32px 28px;
+    box-shadow: 0 25px 50px -12px rgba(0,0,0,0.25);
+    transform: scale(0.95) translateY(20px);
+    transition: all 0.4s cubic-bezier(0.16, 1, 0.3, 1);
+}
+.modal.show .modal-box {
+    transform: scale(1) translateY(0);
+}
+input, select, textarea {
+    transition: all 0.3s ease;
+    background: rgba(255,255,255,0.8);
+}
+input:focus, select:focus, textarea:focus {
+    outline: none;
+    border-color: var(--secondary);
+    box-shadow: 0 0 0 3px rgba(139, 115, 85, 0.1);
+    background: #fff;
+}
+.nav-item {
+    position: relative;
+    transition: all 0.3s ease;
+}
+.nav-item::after {
+    content: '';
+    position: absolute;
+    bottom: -2px;
+    left: 0;
+    width: 0;
+    height: 2px;
+    background: var(--primary);
+    transition: width 0.3s ease;
+}
+.nav-item.active::after {
+    width: 100%;
+}
+.status-badge {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    padding: 6px 14px;
+    border-radius: 20px;
+    font-size: 12px;
+    font-weight: 500;
+}
+.status-dot {
+    width: 6px;
+    height: 6px;
+    border-radius: 50%;
+}
+.time-slot:disabled {
+    background: #f3f3f3;
+    color: #aaa;
+    cursor: not-allowed;
+    position: relative;
+}
+.time-slot:disabled::after {
+    content: '已约满';
+    position: absolute;
+    right: 10px;
+    font-size: 11px;
+    color: #999;
+}
+.order-card {
+    transition: all 0.3s ease;
+    border-left: 3px solid transparent;
+}
+.order-card:hover {
+    transform: translateX(4px);
+    border-left-color: var(--secondary);
+}
+.loading {
+    display: inline-block;
+    width: 20px;
+    height: 20px;
+    border: 2px solid rgba(0,0,0,0.1);
+    border-radius: 50%;
+    border-top-color: var(--primary);
+    animation: spin 1s ease-in-out infinite;
+}
+@keyframes spin {
+    to { transform: rotate(360deg); }
+}
+.sync-status {
+    position: fixed;
+    top: 80px;
+    right: 20px;
+    padding: 8px 16px;
+    border-radius: 20px;
+    font-size: 12px;
+    font-weight: 500;
+    z-index: 100;
+    transition: all 0.3s ease;
+    opacity: 0;
+    transform: translateY(-10px);
+}
+.sync-status.show {
+    opacity: 1;
+    transform: translateY(0);
+}
+.sync-status.online {
+    background: #dcfce7;
+    color: #166534;
+    border: 1px solid #bbf7d0;
+}
+.sync-status.offline {
+    background: #fee2e2;
+    color: #991b1b;
+    border: 1px solid #fecaca;
+}
+</style>
+</head>
+<body class="min-h-screen pb-24">
+
+<!-- 同步状态指示器 -->
+<div id="syncStatus" class="sync-status">
+    <span class="inline-block w-2 h-2 rounded-full mr-2 bg-current"></span>
+    <span id="syncText">已连接</span>
+</div>
+
+<div class="fixed top-0 left-0 w-full z-50 glass border-b border-white/50">
+  <div class="max-w-md mx-auto px-6 py-5 flex justify-between items-center">
+    <div>
+      <h1 class="font-title text-xl font-semibold tracking-wider text-gray-900">秋秋糖日式美甲</h1>
+      <p class="text-xs text-gray-500 mt-1 font-serif tracking-widest">预约 · 报价 · 确认</p>
+    </div>
+    <div class="flex gap-6 text-sm">
+      <button onclick="go('book')" class="nav-book nav-item active text-gray-900 pb-1 font-medium">预约</button>
+      <button onclick="go('history')" class="nav-history nav-item text-gray-400 pb-1">我的报价</button>
+    </div>
+  </div>
+</div>
+
+<div class="max-w-md mx-auto pt-28 px-5">
+  <div id="page-book" class="page active">
+    <div class="glass p-7 mt-2">
+      <h2 class="font-title text-xl mb-6 text-gray-900">在线预约</h2>
+      
+      <div class="mb-5">
+        <label class="text-xs text-gray-500 block mb-2 font-medium tracking-wider uppercase">姓名</label>
+        <input id="name" class="w-full border border-gray-200 rounded-xl px-4 py-3 text-sm focus:border-gray-400" placeholder="请输入您的姓名">
+      </div>
+      
+      <div class="mb-5">
+        <label class="text-xs text-gray-500 block mb-2 font-medium tracking-wider uppercase">电话</label>
+        <input id="phone" type="tel" class="w-full border border-gray-200 rounded-xl px-4 py-3 text-sm focus:border-gray-400" placeholder="请输入联系电话">
+      </div>
+      
+      <div class="mb-5">
+        <label class="text-xs text-gray-500 block mb-2 font-medium tracking-wider uppercase">项目</label>
+        <select id="item" onchange="updateDuration()" class="w-full border border-gray-200 rounded-xl px-4 py-3 text-sm focus:border-gray-400 appearance-none bg-white cursor-pointer">
+          <option value="本甲纯色" data-min="90">本甲纯色（1.5小时）</option>
+          <option value="本甲建构" data-min="40">本甲建构（40分钟）</option>
+          <option value="本甲简单款" data-min="150">本甲简单款（2-3小时）</option>
+          <option value="本甲复杂款" data-min="180">本甲复杂款（2.5-4小时）</option>
+          <option value="甲片延长" data-min="300">甲片延长款式（4-6小时）</option>
+          <option value="二次利用甲片" data-min="270">二次利用甲片款式（3-6小时）</option>
+          <option value="卸本甲" data-min="20">卸本甲（20分钟）</option>
+          <option value="卸甲片" data-min="35">卸甲片（30-40分钟）</option>
+        </select>
+        <p id="durationHint" class="text-xs text-gray-400 mt-2 font-serif">预计耗时：1.5小时</p>
+      </div>
+      
+      <div class="mb-5">
+        <label class="text-xs text-gray-500 block mb-2 font-medium tracking-wider uppercase">美甲师</label>
+        <select id="artist" onchange="updateAvailableTimes()" class="w-full border border-gray-200 rounded-xl px-4 py-3 text-sm focus:border-gray-400 appearance-none bg-white cursor-pointer">
+          <option>秋秋糖</option>
+          <option>扣扣糖</option>
+          <option>口口糖</option>
+          <option>啾啾糖</option>
+          <option>兜兜糖</option>
+          <option>糯糯糖</option>
+        </select>
+      </div>
+      
+      <div class="mb-5">
+        <label class="text-xs text-gray-500 block mb-2 font-medium tracking-wider uppercase">日期</label>
+        <input type="date" id="date" onchange="updateAvailableTimes()" class="w-full border border-gray-200 rounded-xl px-4 py-3 text-sm focus:border-gray-400">
+      </div>
+      
+      <div class="mb-5">
+        <label class="text-xs text-gray-500 block mb-2 font-medium tracking-wider uppercase">时间</label>
+        <select id="time" class="w-full border border-gray-200 rounded-xl px-4 py-3 text-sm focus:border-gray-400 appearance-none bg-white cursor-pointer time-slot">
+          <option value="">请选择时间</option>
+        </select>
+        <p class="text-xs text-gray-400 mt-2 font-serif">营业时间：8:00 - 21:00</p>
+      </div>
+      
+      <div class="mb-5">
+        <label class="text-xs text-gray-500 block mb-2 font-medium tracking-wider uppercase">款式图</label>
+        <div class="relative">
+          <input type="file" id="img" accept="image/*" class="text-sm file:mr-4 file:py-2 file:px-4 file:rounded-full file:border-0 file:text-xs file:font-semibold file:bg-gray-100 file:text-gray-700 hover:file:bg-gray-200 cursor-pointer w-full">
+        </div>
+      </div>
+      
+      <div class="mb-6">
+        <label class="text-xs text-gray-500 block mb-2 font-medium tracking-wider uppercase">备注需求</label>
+        <textarea id="note" rows="3" class="w-full border border-gray-200 rounded-xl px-4 py-3 text-sm focus:border-gray-400 resize-none" placeholder="如有特殊需求请在此说明..."></textarea>
+      </div>
+      
+      <button onclick="submit()" class="btn-primary w-full py-4 text-sm tracking-widest flex items-center justify-center gap-2">
+        <span id="submitText">提交预约并报价</span>
+        <span id="submitLoading" class="loading hidden"></span>
+      </button>
+    </div>
+  </div>
+
+  <div id="page-history" class="page">
+    <h3 class="font-title text-xl mt-2 mb-5 text-gray-900">我的报价</h3>
+    <div id="list" class="space-y-4"></div>
+  </div>
+</div>
+
+<div class="modal" id="actionModal">
+  <div class="modal-box text-center">
+    <div class="w-16 h-16 bg-gray-100 rounded-full flex items-center justify-center mx-auto mb-4">
+      <svg class="w-8 h-8 text-gray-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" d="M5 13l4 4L19 7"></path>
+      </svg>
+    </div>
+    <h3 class="font-title text-xl mb-2 text-gray-900">确认预约</h3>
+    <p class="text-sm text-gray-500 mb-8 font-serif">请选择你要进行的操作</p>
+    <div class="space-y-3">
+      <button onclick="confirmOrder()" class="btn-primary w-full py-3.5 text-sm tracking-wider">确认预约</button>
+      <button onclick="reQuote()" class="btn-outline w-full py-3.5 text-sm tracking-wider">重新报价 / 换款式</button>
+      <button onclick="closeModal()" class="text-sm text-gray-400 w-full py-3 hover:text-gray-600 transition-colors">取消</button>
+    </div>
+  </div>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+// ==================== Firebase 配置 ====================
+// 请替换为您自己的 Firebase 配置（从 Firebase 控制台获取）
+const firebaseConfig = {
+    apiKey: "AIzaSyXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXX",
+    authDomain: "qiuqiutang-nail.firebaseapp.com",
+    databaseURL: "https://qiuqiutang-nail-default-rtdb.asia-southeast1.firebasedatabase.app",
+    projectId: "qiuqiutang-nail",
+    storageBucket: "qiuqiutang-nail.appspot.com",
+    messagingSenderId: "123456789",
+    appId: "1:123456789:web:abcdef123456"
+};
+
+// 初始化 Firebase
+let db;
+try {
+    firebase.initializeApp(firebaseConfig);
+    db = firebase.database();
+    console.log("Firebase 连接成功");
+} catch (e) {
+    console.error("Firebase 初始化失败:", e);
+    // 降级到本地存储
+    db = null;
+}
+
+// ==================== 数据操作层 ====================
+const DataService = {
+    // 获取所有订单（实时监听）
+    onOrdersChange(callback) {
+        if (!db) {
+            // 离线模式：使用 localStorage
+            const orders = JSON.parse(localStorage.getItem('nailBookings') || '[]');
+            callback(orders);
+            return;
+        }
+        
+        const ordersRef = db.ref('orders');
+        ordersRef.on('value', (snapshot) => {
+            const data = snapshot.val();
+            const orders = data ? Object.values(data) : [];
+            callback(orders);
+        }, (error) => {
+            console.error("数据读取失败:", error);
+            showToast("网络连接失败，使用离线模式");
+            const orders = JSON.parse(localStorage.getItem('nailBookings') || '[]');
+            callback(orders);
+        });
+    },
+
+    // 添加订单
+    async addOrder(order) {
+        order.id = Date.now().toString(36) + Math.random().toString(36).substr(2);
+        order.createdAt = new Date().toISOString();
+        
+        if (!db) {
+            // 离线模式
+            const orders = JSON.parse(localStorage.getItem('nailBookings') || '[]');
+            orders.push(order);
+            localStorage.setItem('nailBookings', JSON.stringify(orders));
+            return order;
+        }
+        
+        try {
+            await db.ref('orders/' + order.id).set(order);
+            // 同时备份到本地
+            const orders = JSON.parse(localStorage.getItem('nailBookings') || '[]');
+            orders.push(order);
+            localStorage.setItem('nailBookings', JSON.stringify(orders));
+            return order;
+        } catch (error) {
+            console.error("提交失败:", error);
+            throw error;
+        }
+    },
+
+    // 更新订单
+    async updateOrder(orderId, updates) {
+        updates.updatedAt = new Date().toISOString();
+        
+        if (!db) {
+            const orders = JSON.parse(localStorage.getItem('nailBookings') || '[]');
+            const index = orders.findIndex(o => o.id === orderId);
+            if (index !== -1) {
+                orders[index] = { ...orders[index], ...updates };
+                localStorage.setItem('nailBookings', JSON.stringify(orders));
+            }
+            return;
+        }
+        
+        try {
+            await db.ref('orders/' + orderId).update(updates);
+            // 同步更新本地
+            const orders = JSON.parse(localStorage.getItem('nailBookings') || '[]');
+            const index = orders.findIndex(o => o.id === orderId);
+            if (index !== -1) {
+                orders[index] = { ...orders[index], ...updates };
+                localStorage.setItem('nailBookings', JSON.stringify(orders));
+            }
+        } catch (error) {
+            console.error("更新失败:", error);
+            throw error;
+        }
+    },
+
+    // 获取单用户订单（按手机号）
+    getUserOrders(phone, callback) {
+        this.onOrdersChange((orders) => {
+            const userOrders = orders.filter(o => o.phone === phone).sort((a, b) => 
+                new Date(b.createdAt) - new Date(a.createdAt)
+            );
+            callback(userOrders);
+        });
+    }
+};
+
+// ==================== 业务逻辑 ====================
+const durationMap = {
+    "本甲纯色": 90, "本甲建构": 40, "本甲简单款": 150,
+    "本甲复杂款": 180, "甲片延长": 300, "二次利用甲片": 270,
+    "卸本甲": 20, "卸甲片": 35
+};
+
+let currentOrders = [];
+let currentIndex = -1;
+let currentUserPhone = localStorage.getItem('currentUserPhone') || '';
+
+function go(page) {
+    document.querySelectorAll('.page').forEach(p => p.classList.remove('active'));
+    document.getElementById('page-' + page).classList.add('active');
+    document.querySelectorAll('.nav-book,.nav-history').forEach(b => {
+        b.classList.remove('active', 'text-gray-900');
+        b.classList.add('text-gray-400');
+    });
+    if (page === 'book') {
+        document.querySelector('.nav-book').classList.add('active', 'text-gray-900');
+        document.querySelector('.nav-book').classList.remove('text-gray-400');
+    } else {
+        document.querySelector('.nav-history').classList.add('active', 'text-gray-900');
+        document.querySelector('.nav-history').classList.remove('text-gray-400');
+        // 刷新列表时检查用户手机号
+        if (!currentUserPhone) {
+            const phone = prompt("请输入您的手机号查看预约记录：");
+            if (phone) {
+                currentUserPhone = phone;
+                localStorage.setItem('currentUserPhone', phone);
+                loadUserOrders();
+            }
+        }
+    }
+}
+
+function updateDuration() {
+    const select = document.getElementById('item');
+    const option = select.options[select.selectedIndex];
+    const mins = option.getAttribute('data-min');
+    const hours = (mins / 60).toFixed(1);
+    document.getElementById('durationHint').textContent = `预计耗时：${hours.replace('.0', '')}小时`;
+    updateAvailableTimes();
+}
+
+function generateTimeSlots() {
+    const slots = [];
+    for (let h = 8; h <= 21; h++) {
+        for (let m of [0, 30]) {
+            if (h === 21 && m === 30) continue;
+            const timeStr = h + ':' + (m === 0 ? '00' : '30');
+            slots.push(timeStr);
+        }
+    }
+    return slots;
+}
+
+function timeToMinutes(timeStr) {
+    const [h, m] = timeStr.split(':').map(Number);
+    return h * 60 + m;
+}
+
+function isTimeConflict(start1, duration1, start2, duration2) {
+    const s1 = timeToMinutes(start1);
+    const e1 = s1 + duration1;
+    const s2 = timeToMinutes(start2);
+    const e2 = s2 + duration2;
+    return (s1 < e2 && s2 < e1);
+}
+
+function updateAvailableTimes() {
+    const date = document.getElementById('date').value;
+    const artist = document.getElementById('artist').value;
+    const itemSelect = document.getElementById('item');
+    const currentItem = itemSelect.value;
+    const currentDuration = durationMap[currentItem] || 90;
+    
+    const timeSelect = document.getElementById('time');
+    timeSelect.innerHTML = '<option value="">请选择时间</option>';
+    
+    if (!date || !artist) return;
+    
+    const allSlots = generateTimeSlots();
+    
+    // 使用当前缓存的订单数据检查冲突
+    const dayBookings = currentOrders.filter(o => 
+        o.date === date && 
+        o.artist === artist && 
+        o.status !== 'done' &&
+        o.status !== 'cancelled'
+    );
+    
+    allSlots.forEach(slot => {
+        const option = document.createElement('option');
+        option.value = slot;
+        option.textContent = slot;
+        
+        let isConflict = false;
+        for (let booking of dayBookings) {
+            const bookingDuration = durationMap[booking.item] || 90;
+            if (isTimeConflict(slot, currentDuration, booking.time, bookingDuration)) {
+                isConflict = true;
+                break;
+            }
+        }
+        
+        if (isConflict) {
+            option.disabled = true;
+            option.textContent = slot + ' (已约满)';
+            option.style.color = '#ccc';
+            option.style.background = '#f9f9f9';
+        }
+        
+        timeSelect.appendChild(option);
+    });
+}
+
+async function submit() {
+    const name = document.getElementById('name').value.trim();
+    const phone = document.getElementById('phone').value.trim();
+    const item = document.getElementById('item').value;
+    const artist = document.getElementById('artist').value;
+    const date = document.getElementById('date').value;
+    const time = document.getElementById('time').value;
+    const note = document.getElementById('note').value;
+
+    if (!name || !phone || !date || !time) {
+        showToast('请填写完整信息');
+        return;
+    }
+
+    // 保存用户手机号
+    currentUserPhone = phone;
+    localStorage.setItem('currentUserPhone', phone);
+
+    // 显示加载状态
+    document.getElementById('submitText').classList.add('hidden');
+    document.getElementById('submitLoading').classList.remove('hidden');
+
+    const file = document.getElementById('img').files[0];
+    const reader = new FileReader();
+    
+    reader.onload = async (e) => {
+        const order = {
+            name, phone, item, artist, date, time, note,
+            img: e.target.result || '',
+            status: 'pending'
+        };
+        
+        try {
+            await DataService.addOrder(order);
+            showToast('提交成功，等待商家报价');
+            
+            // 重置表单
+            document.getElementById('name').value = '';
+            document.getElementById('phone').value = '';
+            document.getElementById('note').value = '';
+            document.getElementById('img').value = '';
+            
+            go('history');
+        } catch (error) {
+            showToast('提交失败，请重试');
+            console.error(error);
+        } finally {
+            document.getElementById('submitText').classList.remove('hidden');
+            document.getElementById('submitLoading').classList.add('hidden');
+        }
+    };
+    
+    if (file) reader.readAsDataURL(file);
+    else reader.onload({ target: { result: '' } });
+}
+
+function renderList(orders) {
+    const el = document.getElementById('list');
+    el.innerHTML = '';
+
+    if (orders.length === 0) {
+        el.innerHTML = '<div class="text-center text-gray-400 text-sm py-16 font-serif">暂无预约记录</div>';
+        return;
+    }
+
+    orders.forEach((order, i) => {
+        const card = document.createElement('div');
+        card.className = 'glass p-6 order-card';
+
+        let statusText = '';
+        let statusClass = '';
+        let btnHtml = '';
+
+        if (order.status === 'pending') {
+            statusText = '待报价';
+            statusClass = 'bg-amber-50 text-amber-700 border border-amber-100';
+        } else if (order.status === 'quoted') {
+            statusText = '已报价';
+            statusClass = 'bg-blue-50 text-blue-700 border border-blue-100';
+            btnHtml = `<button onclick="openModal('${order.id}')" class="mt-4 text-sm btn-primary w-full py-3 tracking-wider">确认预约 / 重新报价</button>`;
+        } else if (order.status === 'confirmed') {
+            statusText = '待服务';
+            statusClass = 'bg-emerald-50 text-emerald-700 border border-emerald-100';
+        } else {
+            statusText = '已完成';
+            statusClass = 'bg-gray-100 text-gray-600 border border-gray-200';
+        }
+
+        const priceHtml = order.quotePrice ? `<div class="mt-3 font-title text-lg text-gray-900">¥${order.quotePrice}</div>` : '';
+        const replyHtml = order.reply ? `<div class="mt-2 text-sm text-gray-500 font-serif leading-relaxed">${order.reply}</div>` : '';
+        const imgHtml = order.img ? `<img src="${order.img}" class="mt-3 w-full h-32 object-cover rounded-lg cursor-pointer" onclick="window.open('${order.img}')">` : '';
+
+        card.innerHTML = `
+            <div class="flex justify-between items-start mb-3">
+                <div>
+                    <div class="font-medium text-gray-900 text-lg">${order.item}</div>
+                    <div class="text-xs text-gray-400 mt-1 font-serif">${order.artist} · ${order.date} ${order.time}</div>
+                </div>
+                <span class="status-badge ${statusClass}">${statusText}</span>
+            </div>
+            ${imgHtml}
+            ${priceHtml}
+            ${replyHtml}
+            ${btnHtml}
+        `;
+        el.appendChild(card);
+    });
+}
+
+function openModal(orderId) {
+    const order = currentOrders.find(o => o.id === orderId);
+    if (!order) return;
+    currentIndex = currentOrders.indexOf(order);
+    document.getElementById('actionModal').classList.add('show');
+}
+
+function closeModal() {
+    document.getElementById('actionModal').classList.remove('show');
+}
+
+async function confirmOrder() {
+    const order = currentOrders[currentIndex];
+    if (order) {
+        try {
+            await DataService.updateOrder(order.id, { status: 'confirmed' });
+            closeModal();
+            showToast('预约已确认，期待为您服务');
+        } catch (error) {
+            showToast('操作失败，请重试');
+        }
+    }
+}
+
+async function reQuote() {
+    const order = currentOrders[currentIndex];
+    if (order) {
+        try {
+            await DataService.updateOrder(order.id, { 
+                status: 'pending',
+                note: (order.note || '') + '\n（顾客申请重新报价）'
+            });
+            closeModal();
+            showToast('已申请重新报价');
+        } catch (error) {
+            showToast('操作失败，请重试');
+        }
+    }
+}
+
+function showToast(msg) {
+    const t = document.getElementById('toast');
+    t.innerText = msg;
+    t.classList.add('show');
+    setTimeout(() => t.classList.remove('show'), 2500);
+}
+
+function updateSyncStatus(connected) {
+    const status = document.getElementById('syncStatus');
+    const text = document.getElementById('syncText');
+    
+    if (connected) {
+        status.className = 'sync-status online show';
+        text.textContent = '实时同步中';
+        setTimeout(() => status.classList.remove('show'), 3000);
+    } else {
+        status.className = 'sync-status offline show';
+        text.textContent = '离线模式';
+    }
+}
+
+function loadUserOrders() {
+    if (!currentUserPhone) return;
+    
+    DataService.getUserOrders(currentUserPhone, (orders) => {
+        currentOrders = orders;
+        renderList(orders);
+        // 同时更新时间选择器的可用性
+        updateAvailableTimes();
+    });
+}
+
+// ==================== 初始化 ====================
+window.onload = function () {
+    const today = new Date().toISOString().split('T')[0];
+    document.getElementById('date').value = today;
+    document.getElementById('date').min = today;
+    updateDuration();
+    go('book');
+    
+    // 监听所有订单变化（用于时间段冲突检测）
+    DataService.onOrdersChange((orders) => {
+        currentOrders = orders;
+        updateAvailableTimes();
+        // 如果在历史页面，刷新列表
+        if (document.getElementById('page-history').classList.contains('active')) {
+            if (currentUserPhone) {
+                const userOrders = orders.filter(o => o.phone === currentUserPhone)
+                    .sort((a, b) => new Date(b.createdAt) - new Date(a.createdAt));
+                renderList(userOrders);
+            }
+        }
+    });
+    
+    // 监听连接状态
+    if (db) {
+        const connectedRef = db.ref('.info/connected');
+        connectedRef.on('value', (snap) => {
+            updateSyncStatus(snap.val() === true);
+        });
+    }
+};
+</script>
+</body>
+</html>
